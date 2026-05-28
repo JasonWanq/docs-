@@ -1,0 +1,33 @@
+name: Build Fuxi-INAV Firmware
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [MATEKF405]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi cmake ninja-build
+
+      - name: Configure CMake
+        run: |
+          mkdir build && cd build
+          cmake -GNinja -DCMAKE_TOOLCHAIN_FILE=../cmake/arm-none-eabi.cmake ..
+
+      - name: Build ${{ matrix.target }}
+        run: cd build && ninja ${{ matrix.target }}
+
+      - name: Upload hex
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuxi-inav-${{ matrix.target }}
+          path: build/*.hex
